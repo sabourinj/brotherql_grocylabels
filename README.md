@@ -55,6 +55,7 @@ The label size and printer are configured via environmental variables. You can a
 | ENDLESS_MARGIN     | 10                    | The top & bottom margin to add when using endless labels                                      |
 | RIGHT_MARGIN       | 24                    | Dots (about 12 per mm) kept clear between the name/dates and the right edge of the label      |
 | PURCHASED_DATE_PREFIX | `Purchased:`       | Text printed (plus a space) before `purchased_date`. Set it empty to print the value as-is    |
+| LEFTOVER_DATE_PREFIX | `Leftover:`         | Used instead of `PURCHASED_DATE_PREFIX` when the stock entry's note is `Leftover` (any case)  |
 | OPENED_DATE_PREFIX | `Opened:`             | Text printed (plus a space) before `opened_date`. Set it empty to print the value as-is       |
 | DUE_DATE_PREFIX    | *(unset)*             | Replaces the prefix on `due_date` (Grocy sends `DD: <date>`), plus a space. Unset prints `due_date` as given, empty prints just the date |
 | BOLD_DATES         | `true`                | Print the dates in bold (the prefixes stay regular)                                           |

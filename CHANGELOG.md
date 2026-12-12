@@ -1,3 +1,7 @@
+# 0.11.0
+
+- Stock entries whose note is `Leftover` (as Basil's leftovers have) print `Leftover:` in place of `Purchased:` before the date. Change the word with `LEFTOVER_DATE_PREFIX`
+
 # 0.10.0
 
 - Dates are printed in bold, the prefixes before them stay regular. Turn it off with `BOLD_DATES=false` (add-on option `bold_dates`)
