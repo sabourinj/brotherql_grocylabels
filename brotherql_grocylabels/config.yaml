@@ -1,5 +1,5 @@
 name: Brother QL Grocy Labels
-version: "0.10.0"
+version: "0.11.0"
 slug: brotherql_grocylabels
 description: Print Grocy labels on a Brother QL label printer
 url: https://github.com/sabourinj/brotherql_grocylabels

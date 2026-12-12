@@ -35,6 +35,7 @@ For `<address>`, use either:
 
 Grocy sends the stock entry with each stock label, so the purchased and opened dates are printed without
 any extra setup. `LABEL_PRINTER_HOOK_JSON` can be `true` or `false`, both work.
+If the stock entry's note is `Leftover`, the purchased date is printed after `Leftover:` instead of the purchased date prefix.
 
 ### Opened dates on labels reprinted when opening
 

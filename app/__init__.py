@@ -44,6 +44,9 @@ RIGHT_MARGIN = int(getenv("RIGHT_MARGIN", "24"))
 BOLD_DATES = getenv("BOLD_DATES", "true").strip().lower() in ["1", "true", "yes", "on"]
 PURCHASED_DATE_PREFIX = getenv("PURCHASED_DATE_PREFIX", "Purchased:").strip()
 OPENED_DATE_PREFIX = getenv("OPENED_DATE_PREFIX", "Opened:").strip()
+# printed in place of PURCHASED_DATE_PREFIX when the stock entry's note is "Leftover"
+LEFTOVER_NOTE = "leftover"
+LEFTOVER_DATE_PREFIX = getenv("LEFTOVER_DATE_PREFIX", "Leftover:").strip()
 # unset means print due_date exactly as given (Grocy sends "DD: <date>")
 DUE_DATE_PREFIX = getenv("DUE_DATE_PREFIX")
 if DUE_DATE_PREFIX is not None:
@@ -145,6 +148,10 @@ def formatDueDate(dueDate, entry):
         return (dueDate, "")
     return (DUE_DATE_PREFIX, formatDate(day))
 
+def isLeftover(entry):
+    """Leftover stock entries (e.g. from Basil) have the note "Leftover", any case."""
+    return grocy.text(entry.get("note")).lower() == LEFTOVER_NOTE
+
 def createLabel(params, freshEntry = None):
     entry = freshEntry or params["stockEntry"]
     purchasedDate = formatDate(params["purchasedDate"] or grocy.text(entry.get("purchased_date"))[:10])
@@ -153,7 +160,7 @@ def createLabel(params, freshEntry = None):
     # top to bottom order on the label, due date stays at the very bottom
     dates = []
     if purchasedDate:
-        dates.append((PURCHASED_DATE_PREFIX, purchasedDate))
+        dates.append((LEFTOVER_DATE_PREFIX if isLeftover(entry) else PURCHASED_DATE_PREFIX, purchasedDate))
     if openedDate:
         dates.append((OPENED_DATE_PREFIX, openedDate))
     dueDate = formatDueDate(params["dueDate"], entry)
