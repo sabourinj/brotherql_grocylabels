@@ -2,6 +2,7 @@
 
 A webhook target for Grocy that prints labels on a Brother QL label printer.
 Labels show the product name, a grocycode barcode, and up to three dates: purchased, opened and due.
+Labels for other things (such as Basil's items) can also print a code under the barcode and extra lines under the name.
 
 ## Setup
 
@@ -55,12 +56,20 @@ If the lookup fails the label is printed from the webhook data and the error is 
 | ---------------- | ----------------------------------------------------- |
 | `product`, `battery`, `chore`, `recipe` | the name, whichever is given   |
 | `grocycode`      | the barcode                                           |
+| `code_text`      | optional, printed as text under the barcode, e.g. an item's own number like `BK-0042` |
+| `lines`          | optional list of extra lines, printed under the name in a smaller font |
 | `due_date`       | printed at the bottom right. Grocy sends `DD: <date>`, the `DD:` is replaced by the due date prefix |
 | `purchased_date` | printed above the due date, after the purchased date prefix |
 | `opened_date`    | printed above the due date, after the opened date prefix    |
 | `stock_entry`    | sent by Grocy, its `purchased_date` and `opened_date` are used when the two above aren't given |
 
 Parameters can also be sent as a JSON body.
+
+`code_text` and `lines` are for labels that aren't Grocy stock labels, such as Basil's items with their own code.
+Without them a label prints exactly as before. `code_text` is shrunk to fit under the barcode, and the barcode is
+made smaller if needed. `lines` go between the name and the dates: send a list in JSON, or repeat `lines` in a form
+or query string. Lines that are too wide end in `…`; if they don't all fit they shrink, and then only the ones that
+fit are printed. The due date stays at the bottom.
 
 ## Security
 
