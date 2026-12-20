@@ -67,7 +67,7 @@ Parameters can also be sent as a JSON body.
 
 `code_text` and `lines` are for labels that aren't Grocy stock labels, such as Basil's items with their own code.
 Without them a label prints exactly as before. `code_text` is shrunk to fit under the barcode, and the barcode is
-made smaller if needed. `lines` go between the name and the dates: send a list in JSON, or repeat `lines` in a form
+made smaller if needed. `lines` go between the name and the dates: send a list in JSON, or repeat `lines` (or `lines[0]`, `lines[1]`, …) in a form
 or query string. Lines that are too wide end in `…`; if they don't all fit they shrink, and then only the ones that
 fit are printed. The due date stays at the bottom.
 

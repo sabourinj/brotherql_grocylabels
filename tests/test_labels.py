@@ -10,6 +10,7 @@ import os
 import sys
 import types
 import unittest
+from urllib.parse import urlencode
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -68,6 +69,17 @@ class GetParamsTests(unittest.TestCase):
     def test_form_brackets(self):
         params = paramsFor(method = "POST", data = {"product": "Book", "lines[]": ["Le Guin", "Shelf 3"]})
         self.assertEqual(params["lines"], ["Le Guin", "Shelf 3"])
+
+    def test_form_indexed_keys(self):
+        # how basil-server (like grocy, after PHP's http_build_query) form-encodes a list, sent out of order here
+        # and with lines[10] to check the order is numeric
+        data = [("product", "Book"), ("lines[1]", "Shelf 3"), ("lines[10]", "Last"), ("lines[0]", "Le Guin"), ("lines[2]", "")]
+        params = paramsFor(method = "POST", data = urlencode(data), content_type = "application/x-www-form-urlencoded")
+        self.assertEqual(params["lines"], ["Le Guin", "Shelf 3", "Last"])
+
+    def test_query_string_indexed_keys(self):
+        params = paramsFor(method = "GET", query_string = [("product", "Book"), ("lines[0]", "a"), ("lines[1]", "b")])
+        self.assertEqual(params["lines"], ["a", "b"])
 
     def test_form_json_string(self):
         params = paramsFor(method = "POST", data = {"product": "Book", "lines": json.dumps(["Le Guin", "Shelf 3"])})

@@ -113,10 +113,14 @@ def get_params():
         "stockEntry": grocy.stockEntryFromRequest(source),
     }
 
+LINES_INDEX_KEY = re.compile(r"lines\[(\d+)\]")
+
 def linesFromRequest(source):
     """
     The "lines" field as a list of strings. JSON bodies send a list (or a single string),
-    forms and query strings repeat the key (lines=a&lines=b, or lines[]=...) or send one JSON encoded list.
+    forms and query strings repeat the key (lines=a&lines=b, or lines[]=...), number it the way PHP's
+    http_build_query does (lines[0]=a&lines[1]=b, as grocy and basil-server send lists in forms),
+    or send one JSON encoded list.
     A string with line breaks in it is split into lines, blank lines are dropped.
     """
     values = []
@@ -125,6 +129,10 @@ def linesFromRequest(source):
             values += source.getlist(key)
         elif key in source:
             values.append(source[key])
+    # lines[0], lines[1], ... in index order (not the order they were sent in)
+    indexed = sorted((int(match.group(1)), key) for key in source.keys() if (match := LINES_INDEX_KEY.fullmatch(key)))
+    for (_, key) in indexed:
+        values += source.getlist(key) if hasattr(source, "getlist") else [source[key]]
     if len(values) == 1 and isinstance(values[0], str) and values[0].strip().startswith("["):
         try:
             values = [json.loads(values[0])]

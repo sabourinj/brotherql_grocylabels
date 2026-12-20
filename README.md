@@ -105,7 +105,7 @@ On die-cut labels the name will use fewer lines if needed so it doesn't run into
   The barcode is made smaller if it needs to be, to leave room for it.
 * `lines` go under the name and above the dates, centred under the name, in the name's font at the dates' size.
   In a JSON body send a list (a single string is split at line breaks). In a form or query string repeat the key
-  (`lines=Ursula K. Le Guin&lines=Shelf 3`, `lines[]=` works too) or send one JSON encoded list.
+  (`lines=Ursula K. Le Guin&lines=Shelf 3`; `lines[]=` and numbered `lines[0]=`, `lines[1]=`, as grocy and basil-server send lists, work too) or send one JSON encoded list.
   Each line is cut short with `…` if it's too wide. On die-cut labels they shrink if they don't all fit, then the name
   gives up lines (keeping at least two), and if there still isn't room the lines that fit are printed with `…` at the
   end of the last one. Endless labels get longer to fit them.
