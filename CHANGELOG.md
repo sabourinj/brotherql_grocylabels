@@ -1,4 +1,4 @@
-# Unreleased
+# 0.12.0
 
 - Two optional webhook fields: `code_text`, printed under the barcode (an item's own number, e.g. `BK-0042`), and
   `lines`, extra lines printed under the name in a smaller font, fitted to the label. Labels without them print as before
