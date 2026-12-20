@@ -1,3 +1,9 @@
+# Unreleased
+
+- Two optional webhook fields: `code_text`, printed under the barcode (an item's own number, e.g. `BK-0042`), and
+  `lines`, extra lines printed under the name in a smaller font, fitted to the label. Labels without them print as before
+- Added tests (`python -m unittest discover -s tests`)
+
 # 0.11.0
 
 - Stock entries whose note is `Leftover` (as Basil's leftovers have) print `Leftover:` in place of `Purchased:` before the date. Change the word with `LEFTOVER_DATE_PREFIX`

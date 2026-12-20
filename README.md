@@ -86,6 +86,8 @@ POST or GET accepted.
 | chore     | name                                |
 | recipe    | name                                |
 | grocycode | the barcode                         |
+| code_text | optional, printed as text under the barcode, e.g. an item's own number like `BK-0042` |
+| lines     | optional list of extra lines, printed under the name in a smaller font |
 | due_date  | the text at the bottom of the label |
 | purchased_date | purchased date, printed above the due date with `PURCHASED_DATE_PREFIX` in front |
 | opened_date    | opened date, printed above the due date with `OPENED_DATE_PREFIX` in front       |
@@ -95,6 +97,20 @@ The name will use whichever parameter is given. Parameters can also be sent as a
 
 The dates are stacked in the bottom right corner in the order purchased, opened, due, with the due date always at the bottom. Any that are missing are left out.
 On die-cut labels the name will use fewer lines if needed so it doesn't run into the dates.
+
+`code_text` and `lines` are for labels that aren't Grocy stock labels, such as Basil's items with their own code
+(a book `BK-0042`, a tool `TL-0007`). Without them a label prints exactly as it always has.
+
+* `code_text` is printed in bold (when `BOLD_DATES` is on) under the barcode, shrunk to fit the barcode's width.
+  The barcode is made smaller if it needs to be, to leave room for it.
+* `lines` go under the name and above the dates, centred under the name, in the name's font at the dates' size.
+  In a JSON body send a list (a single string is split at line breaks). In a form or query string repeat the key
+  (`lines=Ursula K. Le Guin&lines=Shelf 3`; `lines[]=` and numbered `lines[0]=`, `lines[1]=`, as grocy and basil-server send lists, work too) or send one JSON encoded list.
+  Each line is cut short with `…` if it's too wide. On die-cut labels they shrink if they don't all fit, then the name
+  gives up lines (keeping at least two), and if there still isn't room the lines that fit are printed with `…` at the
+  end of the last one. Endless labels get longer to fit them.
+
+For example: `/image?product=The%20Left%20Hand%20of%20Darkness&grocycode=BK-0042&code_text=BK-0042&lines=Ursula%20K.%20Le%20Guin&lines=Shelf%203`
 
 Grocy's label webhook includes the stock entry, so purchased and opened dates print with no extra setup.
 You can also pass them yourself, for example: `/print?product=Milk&grocycode=grcy:p:1&due_date=DD:%202026-11-21&purchased_date=2026-11-14&opened_date=2026-11-15`
@@ -127,6 +143,9 @@ Its advisable to run and install in a [venv](https://docs.python.org/3/library/v
 
     # exit with ./.venv/bin/deactivate
 ```
+
+Run the tests from the repository root with `python -m unittest discover -s tests`. They use QR codes, so they run
+without `libdmtx` too.
 
 For development you can use `flask run --debug` to run the service on port 5000. Alternatively use `gunicorn -c gunicorn_conf.py app:app` to run the service on port 8000.
 

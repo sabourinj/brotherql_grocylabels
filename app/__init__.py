@@ -78,6 +78,8 @@ label_spec = next(x for x in ALL_LABELS if x.identifier == LABEL_SIZE)
 thisDir = path.dirname(path.abspath(__file__))
 nameFont = ImageFont.truetype(path.join(thisDir, "..", "fonts", NAME_FONT), NAME_FONT_SIZE)
 ddFont = ImageFont.truetype(path.join(thisDir, "..", "fonts", DUE_DATE_FONT), DUE_DATE_FONT_SIZE)
+# the "lines" field: the name's font at the dates' size, shrunk on the label if they don't fit
+infoFont = ImageFont.truetype(path.join(thisDir, "..", "fonts", NAME_FONT), min(DUE_DATE_FONT_SIZE, NAME_FONT_SIZE))
 
 app = Flask(__name__)
 
@@ -99,6 +101,10 @@ def get_params():
     return {
         "name": name,
         "barcode": grocy.text(source.get("grocycode")),
+        # an item's own code (e.g. BK-0042 from Basil), printed as text under the barcode
+        "codeText": grocy.text(source.get("code_text")),
+        # extra detail lines, printed under the name
+        "lines": linesFromRequest(source),
         "dueDate": grocy.text(source.get("due_date")),
         # given directly, these win over anything from Grocy
         "purchasedDate": grocy.text(source.get("purchased_date")),
@@ -106,6 +112,39 @@ def get_params():
         # sent by Grocy's own stock label webhook
         "stockEntry": grocy.stockEntryFromRequest(source),
     }
+
+LINES_INDEX_KEY = re.compile(r"lines\[(\d+)\]")
+
+def linesFromRequest(source):
+    """
+    The "lines" field as a list of strings. JSON bodies send a list (or a single string),
+    forms and query strings repeat the key (lines=a&lines=b, or lines[]=...), number it the way PHP's
+    http_build_query does (lines[0]=a&lines[1]=b, as grocy and basil-server send lists in forms),
+    or send one JSON encoded list.
+    A string with line breaks in it is split into lines, blank lines are dropped.
+    """
+    values = []
+    for key in ["lines", "lines[]"]:
+        if hasattr(source, "getlist"):
+            values += source.getlist(key)
+        elif key in source:
+            values.append(source[key])
+    # lines[0], lines[1], ... in index order (not the order they were sent in)
+    indexed = sorted((int(match.group(1)), key) for key in source.keys() if (match := LINES_INDEX_KEY.fullmatch(key)))
+    for (_, key) in indexed:
+        values += source.getlist(key) if hasattr(source, "getlist") else [source[key]]
+    if len(values) == 1 and isinstance(values[0], str) and values[0].strip().startswith("["):
+        try:
+            values = [json.loads(values[0])]
+        except ValueError:
+            pass
+    flat = []
+    for value in values:
+        flat += value if isinstance(value, list) else [value]
+    lines = []
+    for value in flat:
+        lines += grocy.text(value).splitlines()
+    return [line.strip() for line in lines if line.strip()]
 
 def lookupStockEntry(params):
     """Fresh copy of the stock entry from the Grocy API, or None if not configured / not possible."""
@@ -167,7 +206,8 @@ def createLabel(params, freshEntry = None):
     if dueDate:
         dates.append(dueDate)
 
-    return createLabelImage(label_spec.dots_printable, ENDLESS_MARGIN, params["name"], nameFont, NAME_FONT_SIZE, NAME_MAX_LINES, createBarcode(params["barcode"], BARCODE_FORMAT), dates, ddFont, RIGHT_MARGIN, BOLD_DATES)
+    return createLabelImage(label_spec.dots_printable, ENDLESS_MARGIN, params["name"], nameFont, NAME_FONT_SIZE, NAME_MAX_LINES, createBarcode(params["barcode"], BARCODE_FORMAT), dates, ddFont, RIGHT_MARGIN, BOLD_DATES,
+        codeText = params.get("codeText", ""), infoLines = params.get("lines", []), infoFont = infoFont)
 
 # one label at a time, the delayed prints run on their own threads
 printLock = threading.Lock()
