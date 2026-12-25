@@ -207,3 +207,58 @@ class FitTextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeightTests(unittest.TestCase):
+    """A stock entry of a product counted by weight (Grocy's or Basil's stock label webhook) prints its weight."""
+
+    def test_weight_lines(self):
+        cases = [
+            (19.2, ["Ounce", "Ounces"], "19.2 oz (1.2 lb)"),
+            ("8", ["Ounce", ""], "8 oz"),
+            (1.2, ["Pound", "Pounds"], "1.2 lb"),
+            (0.5, ["lb", ""], "0.5 lb (8 oz)"),
+            (1500, ["Gram", "Grams"], "1500 g (1.5 kg)"),
+            (0.25, ["Kilogram", ""], "0.25 kg (250 g)"),
+            (2, ["", "OZ"], "2 oz"),
+        ]
+        for (amount, names, expected) in cases:
+            with self.subTest(expected):
+                self.assertEqual(app.grocy.weightLine(amount, names), expected)
+
+    def test_not_a_weight(self):
+        for (amount, names) in [(1, ["Item", "Items"]), (2, ["Quart", ""]), (None, ["Ounce", ""]), ("", ["Ounce", ""]),
+                                (0, ["Ounce", ""]), ("abc", ["Pound", ""]), (3, [])]:
+            with self.subTest(str(amount) + str(names)):
+                self.assertEqual(app.grocy.weightLine(amount, names), "")
+
+    def test_unit_from_json(self):
+        params = paramsFor(method = "POST", json = {"product": "Beef Tenderloin", "grocycode": "grcy:p:5:abc",
+            "stock_entry": {"amount": 19.2}, "details": {"quantity_unit_stock": {"name": "Ounce", "name_plural": "Ounces"}}})
+        self.assertEqual(params["stockUnit"], ["Ounce", "Ounces"])
+        self.assertEqual(app.grocy.weightLine(params["stockEntry"]["amount"], params["stockUnit"]), "19.2 oz (1.2 lb)")
+
+    def test_unit_from_form(self):
+        params = paramsFor(method = "POST", data = {"product": "Beef Tenderloin", "grocycode": "grcy:p:5:abc",
+            "stock_entry[amount]": "19.2", "details[quantity_unit_stock][name]": "Ounce"})
+        self.assertEqual(params["stockUnit"], ["Ounce", ""])
+        self.assertEqual(params["stockEntry"]["amount"], "19.2")
+
+    def test_no_details(self):
+        self.assertEqual(paramsFor(method = "POST", json = {"product": "Milk"})["stockUnit"], ["", ""])
+
+    def test_the_weight_is_printed(self):
+        with app.app.test_request_context("/print", method = "POST", json = {"product": "Beef Tenderloin",
+                "grocycode": "grcy:p:5:abc", "due_date": "DD: 2027-03-01", "stock_entry": {"amount": 19.2},
+                "details": {"quantity_unit_stock": {"name": "Ounce"}}}):
+            params = app.get_params()
+        weighed = app.createLabel(params)
+        params["stockUnit"] = ["Item", ""]
+        counted = app.createLabel(params)
+        self.assertFalse(same(weighed, counted))
+        app.PRINT_WEIGHT = False
+        try:
+            params["stockUnit"] = ["Ounce", ""]
+            self.assertTrue(same(app.createLabel(params), counted))
+        finally:
+            app.PRINT_WEIGHT = True

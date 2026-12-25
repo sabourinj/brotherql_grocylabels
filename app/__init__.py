@@ -47,6 +47,8 @@ OPENED_DATE_PREFIX = getenv("OPENED_DATE_PREFIX", "Opened:").strip()
 # printed in place of PURCHASED_DATE_PREFIX when the stock entry's note is "Leftover"
 LEFTOVER_NOTE = "leftover"
 LEFTOVER_DATE_PREFIX = getenv("LEFTOVER_DATE_PREFIX", "Leftover:").strip()
+# a stock entry of a product counted by weight prints its weight under the name
+PRINT_WEIGHT = getenv("PRINT_WEIGHT", "true").strip().lower() in ["1", "true", "yes", "on"]
 # unset means print due_date exactly as given (Grocy sends "DD: <date>")
 DUE_DATE_PREFIX = getenv("DUE_DATE_PREFIX")
 if DUE_DATE_PREFIX is not None:
@@ -111,6 +113,8 @@ def get_params():
         "openedDate": grocy.text(source.get("opened_date")),
         # sent by Grocy's own stock label webhook
         "stockEntry": grocy.stockEntryFromRequest(source),
+        # the product's stock unit, so a product counted by weight gets its weight on the label
+        "stockUnit": grocy.stockUnitFromRequest(source),
     }
 
 LINES_INDEX_KEY = re.compile(r"lines\[(\d+)\]")
@@ -206,8 +210,12 @@ def createLabel(params, freshEntry = None):
     if dueDate:
         dates.append(dueDate)
 
+    # a product counted by weight (ounces, pounds, grams, kilograms) gets its weight first, e.g. "19.2 oz (1.2 lb)"
+    weight = grocy.weightLine(entry.get("amount"), params.get("stockUnit", [])) if PRINT_WEIGHT else ""
+    infoLines = ([weight] if weight else []) + params.get("lines", [])
+
     return createLabelImage(label_spec.dots_printable, ENDLESS_MARGIN, params["name"], nameFont, NAME_FONT_SIZE, NAME_MAX_LINES, createBarcode(params["barcode"], BARCODE_FORMAT), dates, ddFont, RIGHT_MARGIN, BOLD_DATES,
-        codeText = params.get("codeText", ""), infoLines = params.get("lines", []), infoFont = infoFont)
+        codeText = params.get("codeText", ""), infoLines = infoLines, infoFont = infoFont)
 
 # one label at a time, the delayed prints run on their own threads
 printLock = threading.Lock()

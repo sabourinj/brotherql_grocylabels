@@ -17,6 +17,53 @@ def stockEntryFromRequest(source) -> dict:
     prefix = "stock_entry["
     return {key[len(prefix):-1]: value for (key, value) in source.items() if key.startswith(prefix) and key.endswith("]")}
 
+def stockUnitFromRequest(source) -> list:
+    """
+    The names of the product's stock unit (name and plural), from the product details Grocy and Basil send with
+    stock labels: details.quantity_unit_stock as JSON, or details[quantity_unit_stock][name] keys in a form.
+    """
+    details = source.get("details")
+    unit = details.get("quantity_unit_stock") if isinstance(details, dict) else None
+    if isinstance(unit, dict):
+        return [text(unit.get("name")), text(unit.get("name_plural"))]
+    prefix = "details[quantity_unit_stock]["
+    return [text(source.get(prefix + "name]")), text(source.get(prefix + "name_plural]"))]
+
+# Weight units by any of their names, as (abbreviation, grams in one)
+WEIGHT_UNITS = {}
+for (names, short, grams) in [
+    (["ounce", "ounces", "oz"], "oz", 28.349523125),
+    (["pound", "pounds", "lb", "lbs"], "lb", 453.59237),
+    (["gram", "grams", "g"], "g", 1),
+    (["kilogram", "kilograms", "kg"], "kg", 1000),
+]:
+    for name in names:
+        WEIGHT_UNITS[name] = (short, grams)
+
+def _number(value: float) -> str:
+    return ("%.2f" % value).rstrip("0").rstrip(".")
+
+def weightLine(amount, unitNames: list) -> str:
+    """
+    "19.2 oz (1.2 lb)" for a stock entry of a product counted by weight, with the next bigger unit alongside
+    (ounces from 16 oz show pounds, grams from 1000 g show kilograms, and pounds and kilograms show ounces and
+    grams below 1). "" when the unit isn't a weight or there's no amount.
+    """
+    unit = next((WEIGHT_UNITS[n.lower()] for n in unitNames if n and n.lower() in WEIGHT_UNITS), None)
+    try:
+        amount = float(text(amount))
+    except ValueError:
+        return ""
+    if not unit or amount <= 0:
+        return ""
+    (short, grams) = unit
+    line = _number(amount) + " " + short
+    other = {"oz": ("lb", amount >= 16), "g": ("kg", amount >= 1000), "lb": ("oz", amount < 1), "kg": ("g", amount < 1)}[short]
+    if other[1]:
+        otherGrams = WEIGHT_UNITS[other[0]][1]
+        line += " (" + _number(amount * grams / otherGrams) + " " + other[0] + ")"
+    return line
+
 def stockIdFromGrocycode(grocycode: str):
     """Stock entry grocycodes look like grcy:p:<product id>:<stock id>, returns (product id, stock id) or None."""
     parts = grocycode.split(":")

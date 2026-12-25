@@ -41,6 +41,9 @@ configuration:
   bold_dates:
     name: Bold dates
     description: Print the dates in bold, the prefixes before them stay regular.
+  print_weight:
+    name: Print weight
+    description: "A product counted by weight (ounces, pounds, grams or kilograms) gets its weight under the name, e.g. 19.2 oz (1.2 lb)."
   date_format:
     name: Date format
     description: "How the purchased, opened and due dates are printed, e.g. for 20 November 2026: 2026-11-20, 11/20/2026, 20/11/2026, 11/20/26, 20.11.2026, Nov 20, 2026 or 20 Nov 2026."
