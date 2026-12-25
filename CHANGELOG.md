@@ -1,3 +1,7 @@
+# 0.13.0
+
+- A stock entry of a product counted by weight prints its weight under the name: a 19.2 oz Beef Tenderloin reads `19.2 oz (1.2 lb)`. Ounces, pounds, grams and kilograms are recognised by the stock unit's name, and the next unit up (or down, below 1) is shown alongside. It uses the stock entry's amount and the product details that Grocy and Basil Server already send. Turn it off with `print_weight`
+
 # 0.12.0
 
 - Two optional webhook fields: `code_text`, printed under the barcode (an item's own number, e.g. `BK-0042`), and
